@@ -1,8 +1,12 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/viper"
 )
 
 func validConfig() *StaticConfig {
@@ -90,5 +94,39 @@ func TestValidate_BoundaryPorts(t *testing.T) {
 		if err := cfg.Validate(); err != nil {
 			t.Fatalf("expected no error for port %d, got %v", port, err)
 		}
+	}
+}
+
+func TestLoadConfig_APIBaseURLFromYAML(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+
+	configPath := filepath.Join(t.TempDir(), "config.yaml")
+	content := "wecom_bot_key: test-key\nwecom_bot_api_base_url: https://proxy.example.com/wecom\n"
+	if err := os.WriteFile(configPath, []byte(content), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+
+	cfg, err := LoadConfig(configPath)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if got, want := cfg.WeComBotAPIBaseURL, "https://proxy.example.com/wecom"; got != want {
+		t.Errorf("API base URL = %q, want %q", got, want)
+	}
+}
+
+func TestLoadConfig_APIBaseURLFromEnvironment(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	t.Setenv("WECOM_MCP_WECOM_BOT_KEY", "test-key")
+	t.Setenv("WECOM_MCP_WECOM_BOT_API_BASE_URL", "https://proxy.example.com/wecom")
+
+	cfg, err := LoadConfig("")
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if got, want := cfg.WeComBotAPIBaseURL, "https://proxy.example.com/wecom"; got != want {
+		t.Errorf("API base URL = %q, want %q", got, want)
 	}
 }

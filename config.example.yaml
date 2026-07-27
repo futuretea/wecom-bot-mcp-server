@@ -13,6 +13,7 @@
 #   WECOM_MCP_PORT=8080
 #   WECOM_MCP_SSE_BASE_URL=https://example.com
 #   WECOM_MCP_WECOM_BOT_KEY=your-bot-key
+#   WECOM_MCP_WECOM_BOT_API_BASE_URL=https://proxy.example.com/wecom
 #   WECOM_MCP_LOG_LEVEL=5
 
 # Server configuration
@@ -29,6 +30,10 @@ log_level: 5  # Log level 0-9 (default: 5, Info)
 # Get the key from your WeCom bot webhook URL:
 # https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=YOUR_KEY_HERE
 wecom_bot_key: your-bot-key-here
+
+# Optional API root for an internal proxy. The server appends both webhook
+# send and upload paths, preserving the path prefix.
+# wecom_bot_api_base_url: https://proxy.example.com/wecom
 
 # Tool enable/disable configuration
 enabled_tools: []  # Enable specific tools (empty means all enabled)

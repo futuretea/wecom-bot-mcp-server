@@ -1,3 +1,4 @@
+// Package toolset defines MCP tool abstractions.
 package toolset
 
 import (

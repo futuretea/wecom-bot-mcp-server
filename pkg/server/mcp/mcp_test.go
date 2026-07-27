@@ -2,6 +2,8 @@ package mcp
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
@@ -52,6 +54,64 @@ func TestIsToolEnabled_OnlyDisabled(t *testing.T) {
 	if !s.isToolEnabled("send_markdown") {
 		t.Fatal("expected send_markdown to be enabled (not in disabled list)")
 	}
+}
+
+func TestNewServerUsesWeComBotAPIBaseURL(t *testing.T) {
+	proxyServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/wecom/cgi-bin/webhook/send":
+			if got := r.URL.Query().Get("key"); got != "test-key" {
+				t.Errorf("send key = %q, want test-key", got)
+			}
+			_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok"}`))
+		case "/wecom/cgi-bin/webhook/upload_media":
+			if got := r.URL.Query().Get("key"); got != "test-key" {
+				t.Errorf("upload key = %q, want test-key", got)
+			}
+			if got := r.URL.Query().Get("type"); got != "file" {
+				t.Errorf("upload type = %q, want file", got)
+			}
+			_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok","type":"file","media_id":"media-id"}`))
+		default:
+			t.Errorf("request path = %q, want a derived webhook path", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer proxyServer.Close()
+
+	s, err := NewServer(&config.StaticConfig{
+		WeComBotKey:        "test-key",
+		WeComBotAPIBaseURL: proxyServer.URL + "/wecom",
+	})
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	defer s.Close()
+
+	if err := s.bot.SendText("hello"); err != nil {
+		t.Fatalf("send text: %v", err)
+	}
+	media, err := s.bot.UploadMedia("file.txt", []byte("file content"))
+	if err != nil {
+		t.Fatalf("upload media: %v", err)
+	}
+	if got, want := media.MediaID, "media-id"; got != want {
+		t.Errorf("media ID = %q, want %q", got, want)
+	}
+}
+
+func TestWeComBotOptions_EmptyAPIBaseURLReturnsNoOptions(t *testing.T) {
+	if got := weComBotOptions(""); len(got) != 0 {
+		t.Fatalf("empty API base URL options = %d, want 0", len(got))
+	}
+}
+
+func TestNewServerAllowsEmptyWeComBotAPIBaseURL(t *testing.T) {
+	s, err := NewServer(&config.StaticConfig{WeComBotKey: "test-key"})
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	defer s.Close()
 }
 
 // --- extractParams tests ---

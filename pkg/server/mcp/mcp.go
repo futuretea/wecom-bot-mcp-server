@@ -1,3 +1,4 @@
+// Package mcp creates and serves the WeCom MCP server.
 package mcp
 
 import (
@@ -31,7 +32,7 @@ func NewServer(cfg *config.StaticConfig) (*Server, error) {
 	}
 
 	// Initialize WeCom bot client
-	bot := wecombot.New(cfg.WeComBotKey)
+	bot := wecombot.New(cfg.WeComBotKey, weComBotOptions(cfg.WeComBotAPIBaseURL)...)
 	logging.Info("WeCom bot client initialized")
 
 	s := &Server{
@@ -44,6 +45,13 @@ func NewServer(cfg *config.StaticConfig) (*Server, error) {
 	s.registerTools()
 
 	return s, nil
+}
+
+func weComBotOptions(apiBaseURL string) []wecombot.Option {
+	if apiBaseURL == "" {
+		return nil
+	}
+	return []wecombot.Option{wecombot.WithAPIBaseURL(apiBaseURL)}
 }
 
 // registerTools registers all available tools based on configuration
@@ -95,7 +103,7 @@ func (s *Server) registerTool(tool toolset.ServerTool) {
 
 // createToolHandler creates the handler function for a tool
 func (s *Server) createToolHandler(tool toolset.ServerTool) server.ToolHandlerFunc {
-	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(_ context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		logging.Debug("Tool %s called with params: %v", tool.Tool.Name, request.Params.Arguments)
 
 		params := extractParams(request.Params.Arguments)

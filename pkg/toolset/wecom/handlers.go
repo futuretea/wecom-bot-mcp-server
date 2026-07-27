@@ -1,3 +1,4 @@
+// Package wecom implements MCP tools backed by a WeCom bot.
 package wecom
 
 import (

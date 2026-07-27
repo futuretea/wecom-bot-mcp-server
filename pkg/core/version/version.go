@@ -1,3 +1,4 @@
+// Package version exposes build and runtime version information.
 package version
 
 import (

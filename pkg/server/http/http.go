@@ -1,3 +1,4 @@
+// Package http serves the MCP HTTP and SSE endpoints.
 package http
 
 import (
@@ -43,17 +44,21 @@ func Serve(ctx context.Context, mcpServer *mcp.Server, cfg *config.StaticConfig)
 	}
 
 	sseServer := mcpServer.ServeSse(cfg.SSEBaseURL, httpServer)
-	streamableHttpServer := mcpServer.ServeHTTP(httpServer)
+	streamableHTTPServer := mcpServer.ServeHTTP(httpServer)
 	mux.Handle(sseEndpoint, sseServer)
 	mux.Handle(sseMessageEndpoint, sseServer)
-	mux.Handle(mcpEndpoint, streamableHttpServer)
-	mux.HandleFunc(healthEndpoint, func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle(mcpEndpoint, streamableHTTPServer)
+	mux.HandleFunc(healthEndpoint, func(w http.ResponseWriter, _ *http.Request) {
 		if mcpServer.IsHealthy() {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("healthy"))
+			if _, err := w.Write([]byte("healthy")); err != nil {
+				logging.Warn("write healthy response: %v", err)
+			}
 		} else {
 			w.WriteHeader(http.StatusServiceUnavailable)
-			w.Write([]byte("unhealthy: WeCom bot client initialization failed"))
+			if _, err := w.Write([]byte("unhealthy: WeCom bot client initialization failed")); err != nil {
+				logging.Warn("write unhealthy response: %v", err)
+			}
 		}
 	})
 

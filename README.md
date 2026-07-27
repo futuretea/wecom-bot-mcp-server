@@ -92,6 +92,7 @@ npx @futuretea/wecom-bot-mcp-server@latest --help
 | `--sse-base-url` | Public base URL for SSE endpoint | |
 | `--log-level` | Log level (0-9) | `5` |
 | `--wecom-bot-key` | WeCom bot webhook key (**required**) | |
+| `--wecom-bot-api-base-url` | API root for an internal WeCom proxy (sends and uploads) | |
 | `--enabled-tools` | Specific tools to enable | |
 | `--disabled-tools` | Specific tools to disable | |
 
@@ -108,6 +109,10 @@ log_level: 5
 # https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=YOUR_KEY_HERE
 wecom_bot_key: your-bot-key-here
 
+# Optional: API root for an internal proxy. The server appends both
+# /cgi-bin/webhook/send and /cgi-bin/webhook/upload_media.
+# wecom_bot_api_base_url: https://proxy.example.com/wecom
+
 # enabled_tools: []
 # disabled_tools: []
 ```
@@ -119,6 +124,7 @@ Use `WECOM_MCP_` prefix with underscores:
 ```shell
 WECOM_MCP_PORT=8080
 WECOM_MCP_WECOM_BOT_KEY=your-key
+WECOM_MCP_WECOM_BOT_API_BASE_URL=https://proxy.example.com/wecom
 WECOM_MCP_LOG_LEVEL=5
 ```
 

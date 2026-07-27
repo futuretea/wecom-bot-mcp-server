@@ -3,7 +3,7 @@ module github.com/futuretea/wecom-bot-mcp-server
 go 1.25.5
 
 require (
-	github.com/futuretea/go-wecom-bot v0.0.1
+	github.com/futuretea/go-wecom-bot v0.0.2-0.20260727075647-f575b7dc45a4
 	github.com/mark3labs/mcp-go v0.41.1
 	github.com/rs/zerolog v1.33.0
 	github.com/spf13/cobra v1.10.1

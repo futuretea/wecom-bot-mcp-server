@@ -1,3 +1,4 @@
+// Package logging configures and exposes the server logger.
 package logging
 
 import (

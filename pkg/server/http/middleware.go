@@ -1,3 +1,4 @@
+// Package http serves the MCP HTTP and SSE endpoints.
 package http
 
 import (
@@ -9,6 +10,7 @@ import (
 	"github.com/futuretea/wecom-bot-mcp-server/pkg/core/logging"
 )
 
+// RequestMiddleware logs non-health HTTP requests.
 func RequestMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/healthz" {

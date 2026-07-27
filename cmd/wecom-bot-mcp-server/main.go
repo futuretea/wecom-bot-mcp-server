@@ -1,3 +1,4 @@
+// Command wecom-bot-mcp-server runs the WeCom Bot MCP Server.
 package main
 
 import (

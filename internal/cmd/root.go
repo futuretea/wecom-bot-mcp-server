@@ -1,3 +1,4 @@
+// Package cmd provides the command-line interface for the WeCom Bot MCP Server.
 package cmd
 
 import (
@@ -31,7 +32,8 @@ func bindFlags(cmd *cobra.Command) {
 		"sse_base_url": "sse-base-url",
 		"log_level":    "log-level",
 		// WeCom Bot configuration
-		"wecom_bot_key": "wecom-bot-key",
+		"wecom_bot_key":          "wecom-bot-key",
+		"wecom_bot_api_base_url": "wecom-bot-api-base-url",
 		// Tool configuration
 		"enabled_tools":  "enabled-tools",
 		"disabled_tools": "disabled-tools",
@@ -56,11 +58,11 @@ for network access. Supports text, Markdown, image, news, and template card
 messages.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			bindFlags(cmd)
 			return nil
 		},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			return runServer(cfgFile, streams)
 		},
 	}
@@ -79,6 +81,7 @@ messages.`,
 
 	// WeCom Bot configuration flags
 	cmd.Flags().String("wecom-bot-key", "", "WeCom bot webhook key")
+	cmd.Flags().String("wecom-bot-api-base-url", "", "WeCom bot API root URL for an internal proxy")
 
 	// Tool configuration flags
 	cmd.Flags().StringSlice("enabled-tools", []string{}, "Comma-separated list of tools to enable")
@@ -117,8 +120,12 @@ func runServer(cfgFile string, streams IOStreams) error {
 	// Start server based on port configuration
 	if cfg.Port == 0 {
 		// Stdio mode - use fmt.Fprintf for startup messages as logging is disabled
-		fmt.Fprintf(streams.ErrOut, "Starting WeCom Bot MCP Server in stdio mode\n")
-		fmt.Fprintf(streams.ErrOut, "Enabled tools: %v\n", server.GetEnabledTools())
+		if _, err := fmt.Fprintf(streams.ErrOut, "Starting WeCom Bot MCP Server in stdio mode\n"); err != nil {
+			return fmt.Errorf("write startup message: %w", err)
+		}
+		if _, err := fmt.Fprintf(streams.ErrOut, "Enabled tools: %v\n", server.GetEnabledTools()); err != nil {
+			return fmt.Errorf("write enabled tools: %w", err)
+		}
 		return server.ServeStdio()
 	}
 
@@ -138,8 +145,11 @@ func newVersionCommand(streams IOStreams) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print version information",
-		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintf(streams.Out, "%s\n", version.GetVersionInfo())
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if _, err := fmt.Fprintf(streams.Out, "%s\n", version.GetVersionInfo()); err != nil {
+				return fmt.Errorf("write version information: %w", err)
+			}
+			return nil
 		},
 	}
 

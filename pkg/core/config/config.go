@@ -1,3 +1,4 @@
+// Package config loads and validates server configuration.
 package config
 
 import (
@@ -18,7 +19,8 @@ type StaticConfig struct {
 	LogLevel int `mapstructure:"log_level"`
 
 	// WeCom Bot configuration
-	WeComBotKey string `mapstructure:"wecom_bot_key"`
+	WeComBotKey        string `mapstructure:"wecom_bot_key"`
+	WeComBotAPIBaseURL string `mapstructure:"wecom_bot_api_base_url"`
 
 	// Tool configuration
 	EnabledTools  []string `mapstructure:"enabled_tools"`
@@ -66,6 +68,12 @@ func LoadConfig(configPath string) (*StaticConfig, error) {
 	v.AllowEmptyEnv(true)
 	v.SetEnvKeyReplacer(strings.NewReplacer("-", "_", ".", "_"))
 	v.AutomaticEnv()
+	if err := v.BindEnv("wecom_bot_key"); err != nil {
+		return nil, fmt.Errorf("failed to bind wecom_bot_key environment variable: %w", err)
+	}
+	if err := v.BindEnv("wecom_bot_api_base_url"); err != nil {
+		return nil, fmt.Errorf("failed to bind wecom_bot_api_base_url environment variable: %w", err)
+	}
 
 	// Unmarshal configuration into struct
 	config := &StaticConfig{}
