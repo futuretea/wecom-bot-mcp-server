@@ -77,6 +77,16 @@ func TestValidate_MissingWeComBotKey(t *testing.T) {
 	}
 }
 
+func TestValidate_InsecureSkipTLSVerifyRequiresAPIBaseURL(t *testing.T) {
+	cfg := validConfig()
+	cfg.WeComBotInsecureSkipTLSVerify = true
+
+	err := cfg.Validate()
+	if err == nil || !strings.Contains(err.Error(), "wecom_bot_insecure_skip_tls_verify requires wecom_bot_api_base_url") {
+		t.Fatalf("expected insecure TLS configuration validation error, got %v", err)
+	}
+}
+
 func TestValidate_BoundaryLogLevels(t *testing.T) {
 	for _, level := range []int{0, 9} {
 		cfg := validConfig()
@@ -102,7 +112,7 @@ func TestLoadConfig_APIBaseURLFromYAML(t *testing.T) {
 	t.Cleanup(viper.Reset)
 
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
-	content := "wecom_bot_key: test-key\nwecom_bot_api_base_url: https://proxy.example.com/wecom\n"
+	content := "wecom_bot_key: test-key\nwecom_bot_api_base_url: https://proxy.example.com/wecom\nwecom_bot_insecure_skip_tls_verify: true\n"
 	if err := os.WriteFile(configPath, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -114,6 +124,9 @@ func TestLoadConfig_APIBaseURLFromYAML(t *testing.T) {
 	if got, want := cfg.WeComBotAPIBaseURL, "https://proxy.example.com/wecom"; got != want {
 		t.Errorf("API base URL = %q, want %q", got, want)
 	}
+	if !cfg.WeComBotInsecureSkipTLSVerify {
+		t.Error("expected insecure TLS verification to be enabled")
+	}
 }
 
 func TestLoadConfig_APIBaseURLFromEnvironment(t *testing.T) {
@@ -121,6 +134,7 @@ func TestLoadConfig_APIBaseURLFromEnvironment(t *testing.T) {
 	t.Cleanup(viper.Reset)
 	t.Setenv("WECOM_MCP_WECOM_BOT_KEY", "test-key")
 	t.Setenv("WECOM_MCP_WECOM_BOT_API_BASE_URL", "https://proxy.example.com/wecom")
+	t.Setenv("WECOM_MCP_WECOM_BOT_INSECURE_SKIP_TLS_VERIFY", "true")
 
 	cfg, err := LoadConfig("")
 	if err != nil {
@@ -128,5 +142,8 @@ func TestLoadConfig_APIBaseURLFromEnvironment(t *testing.T) {
 	}
 	if got, want := cfg.WeComBotAPIBaseURL, "https://proxy.example.com/wecom"; got != want {
 		t.Errorf("API base URL = %q, want %q", got, want)
+	}
+	if !cfg.WeComBotInsecureSkipTLSVerify {
+		t.Error("expected insecure TLS verification to be enabled")
 	}
 }

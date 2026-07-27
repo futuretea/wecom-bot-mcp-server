@@ -101,8 +101,53 @@ func TestNewServerUsesWeComBotAPIBaseURL(t *testing.T) {
 }
 
 func TestWeComBotOptions_EmptyAPIBaseURLReturnsNoOptions(t *testing.T) {
-	if got := weComBotOptions(""); len(got) != 0 {
+	if got := weComBotOptions("", false); len(got) != 0 {
 		t.Fatalf("empty API base URL options = %d, want 0", len(got))
+	}
+}
+
+func TestNewServerWithInsecureSkipTLSVerify(t *testing.T) {
+	proxyServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/wecom/cgi-bin/webhook/send":
+			_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok"}`))
+		case "/wecom/cgi-bin/webhook/upload_media":
+			_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok","type":"file","media_id":"media-id"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer proxyServer.Close()
+
+	strictServer, err := NewServer(&config.StaticConfig{
+		WeComBotKey:        "test-key",
+		WeComBotAPIBaseURL: proxyServer.URL + "/wecom",
+	})
+	if err != nil {
+		t.Fatalf("new strict server: %v", err)
+	}
+	defer strictServer.Close()
+	if err := strictServer.bot.SendText("hello"); err == nil {
+		t.Fatal("expected strict TLS verification to reject the proxy certificate for send")
+	}
+	if _, err := strictServer.bot.UploadMedia("file.txt", []byte("file content")); err == nil {
+		t.Fatal("expected strict TLS verification to reject the proxy certificate for upload")
+	}
+
+	insecureServer, err := NewServer(&config.StaticConfig{
+		WeComBotKey:                   "test-key",
+		WeComBotAPIBaseURL:            proxyServer.URL + "/wecom",
+		WeComBotInsecureSkipTLSVerify: true,
+	})
+	if err != nil {
+		t.Fatalf("new insecure server: %v", err)
+	}
+	defer insecureServer.Close()
+	if err := insecureServer.bot.SendText("hello"); err != nil {
+		t.Fatalf("send text through insecure TLS proxy: %v", err)
+	}
+	if _, err := insecureServer.bot.UploadMedia("file.txt", []byte("file content")); err != nil {
+		t.Fatalf("upload media through insecure TLS proxy: %v", err)
 	}
 }
 

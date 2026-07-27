@@ -19,8 +19,9 @@ type StaticConfig struct {
 	LogLevel int `mapstructure:"log_level"`
 
 	// WeCom Bot configuration
-	WeComBotKey        string `mapstructure:"wecom_bot_key"`
-	WeComBotAPIBaseURL string `mapstructure:"wecom_bot_api_base_url"`
+	WeComBotKey                   string `mapstructure:"wecom_bot_key"`
+	WeComBotAPIBaseURL            string `mapstructure:"wecom_bot_api_base_url"`
+	WeComBotInsecureSkipTLSVerify bool   `mapstructure:"wecom_bot_insecure_skip_tls_verify"`
 
 	// Tool configuration
 	EnabledTools  []string `mapstructure:"enabled_tools"`
@@ -42,6 +43,9 @@ func (c *StaticConfig) Validate() error {
 	// Validate WeCom Bot key
 	if c.WeComBotKey == "" {
 		return fmt.Errorf("wecom_bot_key is required")
+	}
+	if c.WeComBotInsecureSkipTLSVerify && strings.TrimSpace(c.WeComBotAPIBaseURL) == "" {
+		return fmt.Errorf("wecom_bot_insecure_skip_tls_verify requires wecom_bot_api_base_url")
 	}
 
 	return nil
@@ -73,6 +77,9 @@ func LoadConfig(configPath string) (*StaticConfig, error) {
 	}
 	if err := v.BindEnv("wecom_bot_api_base_url"); err != nil {
 		return nil, fmt.Errorf("failed to bind wecom_bot_api_base_url environment variable: %w", err)
+	}
+	if err := v.BindEnv("wecom_bot_insecure_skip_tls_verify"); err != nil {
+		return nil, fmt.Errorf("failed to bind wecom_bot_insecure_skip_tls_verify environment variable: %w", err)
 	}
 
 	// Unmarshal configuration into struct

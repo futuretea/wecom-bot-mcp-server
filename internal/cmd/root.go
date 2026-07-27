@@ -32,8 +32,9 @@ func bindFlags(cmd *cobra.Command) {
 		"sse_base_url": "sse-base-url",
 		"log_level":    "log-level",
 		// WeCom Bot configuration
-		"wecom_bot_key":          "wecom-bot-key",
-		"wecom_bot_api_base_url": "wecom-bot-api-base-url",
+		"wecom_bot_key":                      "wecom-bot-key",
+		"wecom_bot_api_base_url":             "wecom-bot-api-base-url",
+		"wecom_bot_insecure_skip_tls_verify": "wecom-bot-insecure-skip-tls-verify",
 		// Tool configuration
 		"enabled_tools":  "enabled-tools",
 		"disabled_tools": "disabled-tools",
@@ -82,6 +83,7 @@ messages.`,
 	// WeCom Bot configuration flags
 	cmd.Flags().String("wecom-bot-key", "", "WeCom bot webhook key")
 	cmd.Flags().String("wecom-bot-api-base-url", "", "WeCom bot API root URL for an internal proxy")
+	cmd.Flags().Bool("wecom-bot-insecure-skip-tls-verify", false, "Skip TLS verification for a trusted internal WeCom proxy")
 
 	// Tool configuration flags
 	cmd.Flags().StringSlice("enabled-tools", []string{}, "Comma-separated list of tools to enable")

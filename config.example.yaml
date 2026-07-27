@@ -34,6 +34,9 @@ wecom_bot_key: your-bot-key-here
 # Optional API root for an internal proxy. The server appends both webhook
 # send and upload paths, preserving the path prefix.
 # wecom_bot_api_base_url: https://proxy.example.com/wecom
+# Only for a trusted internal proxy with a self-signed certificate. This disables
+# TLS certificate and hostname verification; keep it false for the official API.
+# wecom_bot_insecure_skip_tls_verify: true
 
 # Tool enable/disable configuration
 enabled_tools: []  # Enable specific tools (empty means all enabled)

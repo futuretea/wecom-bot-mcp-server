@@ -32,7 +32,7 @@ func NewServer(cfg *config.StaticConfig) (*Server, error) {
 	}
 
 	// Initialize WeCom bot client
-	bot := wecombot.New(cfg.WeComBotKey, weComBotOptions(cfg.WeComBotAPIBaseURL)...)
+	bot := wecombot.New(cfg.WeComBotKey, weComBotOptions(cfg.WeComBotAPIBaseURL, cfg.WeComBotInsecureSkipTLSVerify)...)
 	logging.Info("WeCom bot client initialized")
 
 	s := &Server{
@@ -47,11 +47,16 @@ func NewServer(cfg *config.StaticConfig) (*Server, error) {
 	return s, nil
 }
 
-func weComBotOptions(apiBaseURL string) []wecombot.Option {
+func weComBotOptions(apiBaseURL string, insecureSkipTLSVerify bool) []wecombot.Option {
 	if apiBaseURL == "" {
 		return nil
 	}
-	return []wecombot.Option{wecombot.WithAPIBaseURL(apiBaseURL)}
+
+	options := []wecombot.Option{wecombot.WithAPIBaseURL(apiBaseURL)}
+	if insecureSkipTLSVerify {
+		options = append(options, wecombot.WithInsecureSkipTLSVerify())
+	}
+	return options
 }
 
 // registerTools registers all available tools based on configuration
